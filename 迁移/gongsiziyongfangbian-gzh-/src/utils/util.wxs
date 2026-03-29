@@ -1,0 +1,9 @@
+var filter = {
+	sliceTen: function(value){
+		return value.slice(0,10)
+	}
+}
+// 导出对外暴露的属性
+module.exports = {
+	sliceTen: filter.sliceTen
+}

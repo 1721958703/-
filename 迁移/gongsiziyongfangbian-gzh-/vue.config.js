@@ -1,0 +1,109 @@
+// const path = require('path')
+// const CopyWebpackPlugin = require('copy-webpack-plugin')
+const path = require('path')
+function resolve(dir) {
+    return path.join(__dirname, dir)
+}
+
+module.exports = {
+    publicPath: './',
+    /* 输出文件目录：在npm run build时，生成文件的目录名称 */
+    outputDir: 'dist',
+    /* 放置生成的静态资源 (js、css、img、fonts) 的 (相对于 outputDir 的) 目录 */
+    assetsDir: "static",
+    productionSourceMap: false,
+    /* 代码保存时进行eslint检测 */
+    lintOnSave: true,
+    /* webpack-dev-server 相关配置 */
+    devServer: {
+        /* 设置为0.0.0.0则所有的地址均能访问 */
+        host: '0.0.0.0',
+        port: 8066,
+        https: false,
+        proxy: {
+            '/hb': {
+                //  target: 'http://ygjjymd.test.cebbank.com:22443',//通用 http://ygjjymd.test.cebbank.com:22443 /* 目标代理服务器地址 */ //http://111.205.51.147:7443', //行里独立地址 // baseUrl:'http://114.255.114.204:22443',    //内部地址
+                 target: 'http://ygjjymd.test.cebbank.com:22443',//通用 http://ygjjymd.test.cebbank.com:22443 /* 目标代理服务器地址 */ //http://111.205.51.147:7443', //行里独立地址 // baseUrl:'http://114.255.114.204:22443',    //内部地址
+                 changeOrigin: true,/* 允许跨域 */
+                secure: false,//不校验https  ssl
+                pathRewrite: {
+                    '^/hb': ''
+                },
+            },
+        },
+    },
+    //修改插件
+    chainWebpack: config => {
+        config.plugins.delete('preload')
+        config.plugins.delete('prefetch')
+
+        config.plugin('copy').tap(options => {
+            options[0][0] = {
+                from: 'public',
+                ignore: ['config/index-dev.js']
+            }
+            return options
+        })
+        // set svg-sprite-loader
+        config.module
+            .rule('svg')
+            .exclude.add(resolve('src/icons'))
+            .end()
+        config.module
+            .rule('icons')
+            .test(/\.svg$/)
+            .include.add(resolve('src/icons'))
+            .end()
+            .use('svg-sprite-loader')
+            .loader('svg-sprite-loader')
+            .options({
+                symbolId: 'icon-[name]'
+            })
+            .end()
+        //拆包
+        config
+            .optimization.splitChunks({
+            chunks: 'all',
+            cacheGroups: {
+                libs: {
+                    name: 'chunk-libs',
+                    test: /[\\/]node_modules[\\/]/,
+                    priority: 10,       //优先级  引入越高越靠上
+                    chunks: 'initial' // 基本库 如vue router vuez
+                },
+                commons: {
+                    name: 'chunk-commons',  // 项目逻辑
+                    test: resolve('src/components'), // can customize your rules
+                    minChunks: 3, //  超过最小引用次数
+                    priority: 5,
+                    reuseExistingChunk: true
+                }
+            }
+        })
+        config.optimization.runtimeChunk('single')
+    },
+     //新增加插件
+    configureWebpack: config => {
+        // config.plugins.push(
+        //     //新插件
+        // )
+        //设置全局变量
+        config.externals={
+            SITE:'SITE'
+        }
+    },
+    css: {
+        loaderOptions: {
+          less: {
+            // 若使用 less-loader@5，请移除 lessOptions 这一级，直接配置选项。
+            modifyVars: {
+                // 直接覆盖变量
+                // 'text-color': '#111',
+                // 'border-color': '#eee',
+                // 或者可以通过 less 文件覆盖（文件路径为绝对路径）
+                hack: `true; @import "${resolve('./src/vantUI/theme.less')}";`,
+              },
+          },
+        },
+      },
+}
